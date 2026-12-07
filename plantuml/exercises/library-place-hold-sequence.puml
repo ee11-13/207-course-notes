@@ -1,0 +1,27 @@
+@startuml
+skinparam dpi 150
+
+' Chapter 8, Question 2: a member places a hold on an item that is
+' currently on loan. Each message must be a method shown in
+' library-uml-starter.puml.
+
+participant Client
+participant "member : Member" as member
+participant "catalogue : Catalogue" as catalogue
+participant "item : Book" as item
+participant "hold : Hold" as hold
+
+Client -> catalogue : findItem(catalogueNumber)
+catalogue --> Client : item
+Client -> member : placeHold(item)
+member -> item : placeHold(member)
+item -> item : isOnLoan()
+note right : true; otherwise the member\nshould just borrow it
+create hold
+item -> hold : <<create>> (item, member, today)
+item -> item : holds.add(hold)
+item --> member : hold
+member -> member : holds.add(hold)
+member --> Client : hold
+
+@enduml

@@ -3,22 +3,14 @@ skinparam dpi 150
 skinparam classAttributeIconSize 0
 hide empty members
 
-' Your task (Chapter 8, Question 1): draw the UML class diagram for the library
-' specification — items, books, DVDs, reference-only items, members, librarians,
-' and holds.
-'
-' Define each type as a box, then connect them with the right arrows. One box
-' (Item) is filled in as an example — decide on the rest yourself. There is more
-' than one defensible answer.
-'
-' PlantUML cheat-sheet:
-'   interface Name { + method() : Type }
-'   abstract class Name { # field : Type }
-'   class Name { - field : Type }
-'   Parent    <|-- Child    ' generalization: Child extends Parent
-'   Interface <|.. Class    ' realization:    Class implements Interface
-' (Putting the parent/interface on the LEFT of the arrow keeps it on top, which
-'  is the convention used in these notes.)
+' Chapter 8, Question 1: UML class diagram for the library specification.
+' The reasoning behind each choice is in exercises/written/ch08-program-specification-answers.md.
+
+class Catalogue {
+  - items : Map<String, Item>
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+}
 
 abstract class Item {
   - title : String
@@ -27,19 +19,82 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Only items that can be borrowed get the borrowing operations.
+interface Borrowable {
+  + getLoanPeriodDays() : int
+  + isOnLoan() : boolean
+  + borrow(member : Member, today : LocalDate) : Loan
+  + returnItem() : void
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+' Shared state and behaviour for every borrowable item.
+abstract class BorrowableItem {
+  - loanPeriodDays : int
+  - currentLoan : Loan
+  - holds : List<Hold>
+  + getLoanPeriodDays() : int
+  + isOnLoan() : boolean
+  + borrow(member : Member, today : LocalDate) : Loan
+  + returnItem() : void
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+' Book and DVD differ only in the loan period they pass to BorrowableItem.
+class Book
+class DVD
+class ReferenceItem
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class Loan {
+  - dueDate : LocalDate
+  + getDueDate() : LocalDate
+  + isOverdue(today : LocalDate) : boolean
+}
 
-' TODO: add the arrows between all of your types.
+class Hold {
+  - placedOn : LocalDate
+  + getMember() : Member
+  + getItem() : BorrowableItem
+}
+
+abstract class User {
+  - id : String
+  + getId() : String
+  + logIn(id : String) : boolean
+}
+
+class Member {
+  - lateFee : double
+  - loans : List<Loan>
+  - holds : List<Hold>
+  + placeHold(item : Borrowable) : Hold
+  + getLateFee() : double
+  + waiveLateFee() : void
+}
+
+class Librarian {
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+' generalization / realization
+Item <|-- BorrowableItem
+Item <|-- ReferenceItem
+Borrowable <|.. BorrowableItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+User <|-- Member
+User <|-- Librarian
+
+' associations
+Catalogue "1" --> "*" Item : items
+BorrowableItem "1" --> "0..1" Loan : currentLoan
+BorrowableItem "1" --> "*" Hold : holds
+Member "1" --> "*" Loan : loans
+Member "1" --> "*" Hold : holds
+Loan --> "1" Member : borrower
+Loan --> "1" BorrowableItem : item
+Hold --> "1" Member : member
+Hold --> "1" BorrowableItem : item
 
 @enduml
